@@ -1,0 +1,83 @@
+version: '3.8'
+
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - microservice-network
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    networks:
+      - microservice-network
+
+  springboot-service:
+    build:
+      context: ./springboot-service
+      dockerfile: Dockerfile
+    container_name: springboot-service
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - GO_SERVICE_URL=http://go-service:8081
+      - SPRING_DATASOURCE_URL=${NEON_USER_DB_URL}
+      - SPRING_DATASOURCE_USERNAME=${NEON_USER_DB_USERNAME}
+      - SPRING_DATASOURCE_PASSWORD=${NEON_USER_DB_PASSWORD}
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+    ports:
+      - "8080:8080"
+      - "9090:9090"  # gRPC port
+    networks:
+      - microservice-network
+    depends_on:
+      - kafka
+      - go-service
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/api/users/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  go-service:
+    build:
+      context: ./go-service
+      dockerfile: Dockerfile
+    container_name: go-service
+    ports:
+      - "8081:8081"
+    environment:
+      - DB_CONNECTION_STRING=${NEON_PRODUCT_DB_URL}
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+      - GRPC_PORT=9091
+    ports:
+      - "8081:8081"
+      - "9091:9091"  # gRPC port
+    networks:
+      - microservice-network
+    depends_on:
+      - kafka
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8081/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+networks:
+  microservice-network:
+    driver: bridge

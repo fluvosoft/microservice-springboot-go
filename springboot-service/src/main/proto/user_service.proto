@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package com.microservice.grpc;
+
+option java_multiple_files = true;
+option java_package = "com.microservice.grpc";
+option java_outer_classname = "UserServiceProto";
+
+// User Service
+service UserService {
+  rpc GetUser (GetUserRequest) returns (UserResponse);
+  rpc CreateUser (CreateUserRequest) returns (UserResponse);
+  rpc GetAllUsers (GetAllUsersRequest) returns (GetAllUsersResponse);
+}
+
+message GetUserRequest {
+  int64 id = 1;
+}
+
+message CreateUserRequest {
+  string name = 1;
+  string email = 2;
+  string phone_number = 3;
+}
+
+message GetAllUsersRequest {
+}
+
+message UserResponse {
+  int64 id = 1;
+  string name = 2;
+  string email = 3;
+  string phone_number = 4;
+  bool is_active = 5;
+}
+
+message GetAllUsersResponse {
+  repeated UserResponse users = 1;
+}

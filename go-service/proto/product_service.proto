@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package product;
+
+option go_package = "go-service/proto";
+
+// Product Service
+service ProductService {
+  rpc GetProduct (GetProductRequest) returns (ProductResponse);
+  rpc CreateProduct (CreateProductRequest) returns (ProductResponse);
+  rpc GetAllProducts (GetAllProductsRequest) returns (GetAllProductsResponse);
+}
+
+message GetProductRequest {
+  int32 id = 1;
+}
+
+message CreateProductRequest {
+  string name = 1;
+  double price = 2;
+}
+
+message GetAllProductsRequest {
+}
+
+message ProductResponse {
+  int32 id = 1;
+  string name = 2;
+  double price = 3;
+}
+
+message GetAllProductsResponse {
+  repeated ProductResponse products = 1;
+}
